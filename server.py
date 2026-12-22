@@ -19,6 +19,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("swedavia-fids")
 
 API_KEY = os.getenv("SWEDAVIA_API_KEY", "").strip()
+DEMO_MODE = os.getenv("DEMO_MODE", "").lower() in {"1", "true", "yes"}
 FLIGHT_URL = "https://api.swedavia.se/flightinfo/v2"
 AIRPORT_URL = "https://api.swedavia.se/airportinfo/v2"
 
@@ -544,6 +545,75 @@ async def get_airports():
     return SWEDAVIA_AIRPORTS
 
 
+def _generate_demo_flights(airport_code: str, mode_val: str, target_date_str: str, now_local: datetime) -> List[FlightItem]:
+    """Generate realistic demo flight items when DEMO_MODE=1 (for portfolio previews without an API key)."""
+    base_hour = now_local.hour
+    templates = [
+        (-2, 15, "SK525", "London LHR", "LHR", "EGLL", "SAS Scandinavian Airlines", "T5", "F33", "2", "International", "SAS525", ["AC6241", "LH6301"], 0, "Departed", "Startat"),
+        (-1, 5, "LH803", "Frankfurt FRA", "FRA", "EDDF", "Lufthansa", "T5", "E8", "4", "Schengen", "DLH803", ["SK3601"], 12, "Departed", "Startat"),
+        (0, 10, "KL1224", "Amsterdam AMS", "AMS", "EHAM", "KLM Royal Dutch Airlines", "T5", "F35", "6", "Schengen", "KLM94R", ["AF8422", "DL9581"], 20, "Boarding", "Boarding"),
+        (0, 35, "SK158", "Göteborg GOT", "GOT", "ESGG", "SAS Scandinavian Airlines", "T4", "C31", "1", "Domestic", "SAS158", [], 0, "Gate Open", "Gate öppen"),
+        (0, 50, "BA781", "London LHR", "LHR", "EGLL", "British Airways", "T2", "62", "5", "International", "BAW781C", ["AY5901", "IB7453"], 15, "Estimated", "Beräknad"),
+        (1, 15, "AY810", "Helsinki HEL", "HEL", "EFHK", "Finnair", "T2", "64", "3", "Schengen", "FIN810", ["BA6018"], 0, "On Time", "Planerad"),
+        (1, 40, "DY4115", "Oslo OSL", "OSL", "ENGM", "Norwegian Air Shuttle", "T5", "D14", "2", "Schengen", "NOZ4115", [], 0, "On Time", "Planerad"),
+        (2, 5, "AF1063", "Paris CDG", "CDG", "LFPG", "Air France", "T2", "65", "7", "Schengen", "AFR1063", ["KL2184"], 25, "Estimated", "Beräknad"),
+        (2, 30, "SK034", "Luleå LLA", "LLA", "ESPA", "SAS Scandinavian Airlines", "T4", "C34", "1", "Domestic", "SAS034", [], 0, "On Time", "Planerad"),
+        (3, 10, "LX1251", "Zurich ZRH", "ZRH", "LSZH", "SWISS", "T5", "F29", "4", "Schengen", "SWR1251", ["LH5722"], 0, "On Time", "Planerad"),
+        (3, 45, "FR4688", "Barcelona BCN", "BCN", "LEBL", "Ryanair", "T4", "C39", "8", "Schengen", "RYR4688", [], 0, "Cancelled", "Inställd"),
+        (4, 15, "D84043", "Malmö MMX", "MMX", "ESMS", "Norwegian", "T5", "D11", "3", "Domestic", "NSZ4043", [], 0, "On Time", "Planerad"),
+    ]
+    items: List[FlightItem] = []
+    for dh, mm, fno, city, riata, ricao, airline, term, gate, belt, cat, cs, cshares, delay, en_st, swe_st in templates:
+        if riata == airport_code:
+            continue
+        hh = (base_hour + dh) % 24
+        sched_str = f"{hh:02d}:{mm:02d}"
+        est_hh = (hh + (mm + delay) // 60) % 24
+        est_mm = (mm + delay) % 60
+        est_str = f"{est_hh:02d}:{est_mm:02d}" if delay > 0 else None
+        is_past = dh < 0
+        if mode_val == "departures":
+            res = f"Gate {gate}"
+            status = f"Departed {est_str or sched_str}" if en_st == "Departed" else (f"Estimated {est_str}" if en_st == "Estimated" and est_str else en_st)
+        else:
+            res = f"Baggage Belt {belt}"
+            status = f"Landed {est_str or sched_str}" if en_st == "Departed" else (f"Expected {est_str}" if en_st == "Estimated" and est_str else ("On Time" if en_st in ("Boarding", "Gate Open") else en_st))
+        items.append(
+            FlightItem(
+                time=sched_str,
+                flight=fno,
+                city=city,
+                airline=airline,
+                terminal=term,
+                resource=res,
+                status=status,
+                is_past=is_past,
+                scheduled_time=sched_str,
+                estimated_time=est_str,
+                actual_time=est_str or sched_str if is_past else None,
+                delay_minutes=delay if delay >= 5 else None,
+                callsign=cs,
+                flight_category=cat,
+                via_destinations=[],
+                codeshares=cshares,
+                check_in_desk="22–28" if mode_val == "departures" else None,
+                gate=gate if mode_val == "departures" else None,
+                belt=belt if mode_val == "arrivals" else None,
+                remarks=["Demo dataset — configure SWEDAVIA_API_KEY for live AODB feed"],
+                status_swedish=swe_st,
+                status_english=en_st,
+                status_code="CAN" if en_st == "Cancelled" else ("ACT" if is_past else "SCH"),
+                date=target_date_str,
+                airport_iata=airport_code,
+                remote_iata=riata,
+                airport_icao="ESSA" if airport_code == "ARN" else "ESGG",
+                remote_icao=ricao,
+            )
+        )
+    items.sort(key=lambda x: x.time)
+    return items
+
+
 @app.get("/api/flights", response_model=List[FlightItem])
 async def get_flights(
     airport: str = Query(
@@ -577,6 +647,16 @@ async def get_flights(
             status_code=400,
             detail="Unsupported airport IATA code.",
         )
+
+    if DEMO_MODE:
+        now_local = datetime.now(TZ_STOCKHOLM)
+        target_date_str = date or now_local.strftime("%Y-%m-%d")
+        demo_items = _generate_demo_flights(airport_code, mode_val, target_date_str, now_local)
+        if timeframe_val == "upcoming":
+            return [f for f in demo_items if not f.is_past]
+        elif timeframe_val == "past":
+            return [f for f in demo_items if f.is_past]
+        return demo_items
 
     if not API_KEY:
         logger.error("API key is not configured in server environment.")

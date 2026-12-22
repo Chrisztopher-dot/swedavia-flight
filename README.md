@@ -15,9 +15,11 @@ A modern, security-hardened flight information display platform for Sweden's Swe
   <img alt="Python" src="https://img.shields.io/badge/Python-3.12+-3776AB?style=flat-square&logo=python&logoColor=white" />
   <img alt="Docker" src="https://img.shields.io/badge/Deploy-Docker_%2F_Caddy-2496ED?style=flat-square&logo=docker&logoColor=white" />
   <img alt="Tests" src="https://img.shields.io/badge/Tests-7%2F7_passing-10b981?style=flat-square" />
+  <a href="https://github.com/Chrisztopher-dot/swedavia-flight/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Chrisztopher-dot/swedavia-flight/actions/workflows/ci.yml/badge.svg?style=flat-square" /></a>
 </p>
 
 <p>
+  <a href="#-preview">Preview</a> •
   <a href="#-overview">Overview</a> •
   <a href="#-capabilities">Capabilities</a> •
   <a href="#-architecture">Architecture</a> •
@@ -28,6 +30,14 @@ A modern, security-hardened flight information display platform for Sweden's Swe
 </p>
 
 </div>
+
+---
+
+## 🖥️ Preview
+
+<p align="center">
+  <img src="docs/preview.png" alt="Swedavia Live Terminal — flight board, hourly traffic chart, and interactive route map" width="100%" />
+</p>
 
 ---
 
@@ -147,7 +157,8 @@ Open **`http://127.0.0.1:8000`** in your browser.
 
 | Variable | Default | Purpose |
 | :--- | :--- | :--- |
-| `SWEDAVIA_API_KEY` | *(required)* | Subscription key from the Swedavia Open API portal. |
+| `SWEDAVIA_API_KEY` | *(required unless `DEMO_MODE=1`)* | Subscription key from the Swedavia Open API portal. |
+| `DEMO_MODE` | `0` | Set `1` to serve realistic sample flights without an API key (ideal for live portfolio previews). |
 | `DISABLE_DOCS` | `1` (in `.env.example`) | Set `1` to disable `/docs` publicly. |
 | `RATE_LIMIT_REQUESTS` | `60` | Max `/api/*` requests per IP per window. |
 | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Sliding rate-limit window duration in seconds. |
