@@ -7,11 +7,23 @@ __pycache__/
 !.env.example
 *.pem
 *.key
+*.p12
+*.pfx
+*.crt
+*.sqlite
+*.sqlite3
+*.db
 *.log
+secrets.*
 
 # Node / Frontend
 node_modules/
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
+
+# OS / Editor
 .DS_Store
+Thumbs.db
+.vscode/
+.idea/
