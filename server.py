@@ -648,23 +648,6 @@ async def get_flights(
             detail="Unsupported airport IATA code.",
         )
 
-    if DEMO_MODE:
-        now_local = datetime.now(TZ_STOCKHOLM)
-        target_date_str = date or now_local.strftime("%Y-%m-%d")
-        demo_items = _generate_demo_flights(airport_code, mode_val, target_date_str, now_local)
-        if timeframe_val == "upcoming":
-            return [f for f in demo_items if not f.is_past]
-        elif timeframe_val == "past":
-            return [f for f in demo_items if f.is_past]
-        return demo_items
-
-    if not API_KEY:
-        logger.error("API key is not configured in server environment.")
-        raise HTTPException(
-            status_code=503,
-            detail="Flight data service is temporarily unavailable.",
-        )
-
     now_local = datetime.now(TZ_STOCKHOLM)
     today_str = now_local.strftime("%Y-%m-%d")
 
@@ -679,6 +662,21 @@ async def get_flights(
         target_date_str = date
     else:
         target_date_str = today_str
+
+    if DEMO_MODE:
+        demo_items = _generate_demo_flights(airport_code, mode_val, target_date_str, now_local)
+        if timeframe_val == "upcoming":
+            return [f for f in demo_items if not f.is_past]
+        elif timeframe_val == "past":
+            return [f for f in demo_items if f.is_past]
+        return demo_items
+
+    if not API_KEY:
+        logger.error("API key is not configured in server environment.")
+        raise HTTPException(
+            status_code=503,
+            detail="Flight data service is temporarily unavailable.",
+        )
 
     raw_flights = await fetch_raw_flights(airport_code, mode_val, target_date_str)
     result: List[FlightItem] = []
