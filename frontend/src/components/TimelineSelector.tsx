@@ -9,6 +9,13 @@ interface TimelineSelectorProps {
   upcomingCount: number;
   pastCount: number;
   allCount: number;
+  labels?: {
+    nowUpcoming: string;
+    nowInbound: string;
+    earlierDepartures: string;
+    earlierArrivals: string;
+    allDay: string;
+  };
 }
 
 export const TimelineSelector: React.FC<TimelineSelectorProps> = ({
@@ -18,6 +25,7 @@ export const TimelineSelector: React.FC<TimelineSelectorProps> = ({
   upcomingCount,
   pastCount,
   allCount,
+  labels,
 }) => {
   const isDepartures = mode === 'departures';
 
@@ -37,7 +45,9 @@ export const TimelineSelector: React.FC<TimelineSelectorProps> = ({
           <span className="relative w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
         </div>
         <span className="tracking-wide">
-          {isDepartures ? 'Now & Upcoming' : 'Now & Inbound'}
+          {isDepartures
+            ? labels?.nowUpcoming || 'Now & Upcoming'
+            : labels?.nowInbound || 'Now & Inbound'}
         </span>
         <span
           className={`font-mono text-[10px] px-1.5 py-0.2 rounded-full ${
@@ -61,7 +71,9 @@ export const TimelineSelector: React.FC<TimelineSelectorProps> = ({
       >
         <History className="w-3.5 h-3.5 text-purple-400" />
         <span className="tracking-wide">
-          {isDepartures ? 'Earlier Departures' : 'Earlier Landed & Baggage'}
+          {isDepartures
+            ? labels?.earlierDepartures || 'Earlier Departures'
+            : labels?.earlierArrivals || 'Earlier Landed & Baggage'}
         </span>
         <span
           className={`font-mono text-[10px] px-1.5 py-0.2 rounded-full ${
@@ -84,7 +96,7 @@ export const TimelineSelector: React.FC<TimelineSelectorProps> = ({
         }`}
       >
         <CalendarDays className="w-3.5 h-3.5 text-cyan-400" />
-        <span className="tracking-wide">All Day (24h)</span>
+        <span className="tracking-wide">{labels?.allDay || 'All Day (24h)'}</span>
         <span
           className={`font-mono text-[10px] px-1.5 py-0.2 rounded-full ${
             timeframe === 'all'

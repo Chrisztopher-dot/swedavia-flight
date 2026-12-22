@@ -8,7 +8,7 @@ echo "✈️  Starting Swedavia FIDS System..."
 
 # 1. Start FastAPI Backend in background
 echo "🟢 Starting FastAPI Backend on http://localhost:8000..."
-./.venv/bin/uvicorn server:app --host 0.0.0.0 --port 8000 &
+./.venv/bin/uvicorn server:app --host 127.0.0.1 --port 8000 &
 BACKEND_PID=$!
 
 # 2. Start Vite Frontend in background
@@ -35,3 +35,4 @@ trap cleanup SIGINT SIGTERM EXIT
 
 # Keep script running
 wait
+

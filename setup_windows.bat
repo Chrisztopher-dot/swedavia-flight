@@ -31,3 +31,4 @@ echo   ✅ Setup complete!
 echo   You can now launch the app by double-clicking start.bat
 echo ===================================================
 pause
+

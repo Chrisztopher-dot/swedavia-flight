@@ -18,6 +18,7 @@ export const LiveClock: React.FC = () => {
     minute: '2-digit',
     second: '2-digit',
     hour12: false,
+    timeZoneName: 'short',
   });
 
   const dateFormatter = new Intl.DateTimeFormat('en-GB', {
@@ -32,6 +33,7 @@ export const LiveClock: React.FC = () => {
   const hour = parts.find((p) => p.type === 'hour')?.value || '00';
   const minute = parts.find((p) => p.type === 'minute')?.value || '00';
   const second = parts.find((p) => p.type === 'second')?.value || '00';
+  const tzName = parts.find((p) => p.type === 'timeZoneName')?.value || 'CET';
   const formattedDate = dateFormatter.format(time);
 
   return (
@@ -44,7 +46,7 @@ export const LiveClock: React.FC = () => {
           <span>{minute}</span>
           <span className="text-cyan-400 animate-pulse">:</span>
           <span className="text-cyan-400/90 text-sm">{second}</span>
-          <span className="text-[10px] text-slate-400 font-sans ml-1 uppercase">CEST</span>
+          <span className="text-[10px] text-slate-400 font-sans ml-1 uppercase">{tzName}</span>
         </div>
         <span className="text-[11px] text-slate-400 font-medium">{formattedDate}</span>
       </div>

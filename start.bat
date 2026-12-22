@@ -15,7 +15,7 @@ if exist ".venv\Scripts\python.exe" (
 
 :: 2. Launch FastAPI Backend in a minimized/separate window
 echo [1/2] Starting FastAPI Backend on http://localhost:8000...
-start "Swedavia FIDS Backend" %PYTHON_EXE% -m uvicorn server:app --host 0.0.0.0 --port 8000
+start "Swedavia FIDS Backend" %PYTHON_EXE% -m uvicorn server:app --host 127.0.0.1 --port 8000
 
 :: 3. Launch Vite Frontend in a minimized/separate window
 echo [2/2] Starting Frontend on http://localhost:5173...
@@ -40,3 +40,4 @@ pause >nul
 taskkill /F /FI "WINDOWTITLE eq Swedavia FIDS Backend*" >nul 2>&1
 taskkill /F /FI "WINDOWTITLE eq Swedavia FIDS Frontend*" >nul 2>&1
 exit
+

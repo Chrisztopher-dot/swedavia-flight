@@ -6,6 +6,7 @@ interface SearchBarProps {
   onChange: (val: string) => void;
   resultCount: number;
   totalCount: number;
+  placeholder?: string;
 }
 
 export const SearchBar: React.FC<SearchBarProps> = ({
@@ -13,6 +14,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   onChange,
   resultCount,
   totalCount,
+  placeholder = 'Filter by flight, city, or airline... (/)',
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -41,7 +43,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Filter by flight, city, or airline... (/)"
+        placeholder={placeholder}
         className="w-full bg-fids-surface/90 border border-fids-border hover:border-slate-600 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/50 rounded-xl pl-10 pr-24 py-2 text-sm text-white placeholder-slate-500 outline-none transition-all duration-200 backdrop-blur-md shadow-inner"
       />
 

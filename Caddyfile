@@ -1,0 +1,19 @@
+# Ready-to-use HTTPS/TLS reverse proxy config for Caddy (https://caddyserver.com)
+# Usage in production:
+#   1. Set DOMAIN=flights.yourdomain.com (Caddy provisions TLS certs automatically)
+#   2. Set TRUST_PROXY_HEADERS=1, ENABLE_HSTS=1, DISABLE_DOCS=1 in .env
+#   3. Run: caddy run --config Caddyfile
+
+{$DOMAIN:localhost} {
+    encode gzip zstd
+
+    reverse_proxy 127.0.0.1:8000 {
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+
+    header {
+        -Server
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    }
+}
