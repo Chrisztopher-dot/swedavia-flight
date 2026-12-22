@@ -1,44 +1,47 @@
 # ✈️ Swedavia FIDS — Flight Information Display System
 
-> **APL-projekt 2026:** Reverse engineering av ett levande flyginformationssystem — från terminalbaserad prototyp till modernt skandinaviskt Web FIDS.
+> **APL-projekt 2026:** Reverse engineering av ett levande flyginformationssystem — från terminalbaserad prototyp till en komplett, responsiv och säkerhetsförstärkt realtidsplattform för mobil, surfplatta och dator.
 
-Ett komplett realtidssystem för Swedavias flygplatser som hämtar, bearbetar och visualiserar avgångar och ankomster direkt från Swedavias öppna API:er. Projektet startade som en ren reverse engineering-övning och terminalapplikation i Python (`app.py`), och har därefter utvecklats till en fullstack-webbapplikation med **FastAPI**, **React/TypeScript**, **Tailwind CSS**, in-memory TTL-cache, interaktiv detaljpanel, Watchlist med realtidsnotiser och 1-klicksstart för både macOS och Windows.
+Ett komplett realtidssystem för Swedavias flygplatser som hämtar, bearbetar, analyserar och visualiserar avgångar och ankomster direkt från Swedavias öppna API:er. Projektet startade som en reverse engineering-övning och terminalapplikation i Python (`app.py`), och har utvecklats hela vägen till en modern fullstack-webbapplikation med **FastAPI**, **React/TypeScript**, **Tailwind CSS**, interaktiv **ruttkarta**, **trafik- & förseningsgraf**, fullständig **SV/EN-stöd**, **Watchlist med skrivbordsnotiser**, **säkerhetskontroller i produktionsklass** och färdig **Docker/Caddy-deployment**.
 
 ---
 
-## 🧭 Från idé till färdigt system — hela arbetsprocessen
+## 🧭 Från idé till färdig plattform — hela utvecklingsresan
 
 ### Fas 1: Reverse engineering & första terminalprototypen (`c15abea`)
-Projektet började med att kartlägga hur Swedavias öppna REST-API:er fungerar i praktiken. Genom att analysera svarsstrukturer och testa anrop mot API-gatewayen byggdes en första terminalbaserad flight tracker i Python (`app.py`) som kunde visa realtidsavgångar i tabellform.
+Projektet började med att kartlägga Swedavias öppna REST-API:er i praktiken. Genom att analysera faktiska JSON-svar och API-gatewayens beteende byggdes en första terminalbaserad flight tracker i Python (`app.py`).
 
 ### Fas 2: Ankomster, bagageband & interaktiv TUI (`43a75d6` → `2c75355`)
-När grundflödet fungerade byggdes terminalappen ut i tre snabba iterationer:
-* **Dedikerad ankomstvy:** Anpassade kolumner för ankomster med fokus på landningstid och bagageband i stället för gate.
-* **Tangentbordsstyrning:** Interaktiva snabbkommandon för att växla mellan flygplatser samt avgångar/ankomster direkt i terminalen.
-* **Dynamiska flygplatser & sökfiltrering:** Integration mot `AirportInfo API v2` för att hämta Swedavias flygplatser dynamiskt och filtrera resultat i realtid.
-* **Dokumentation & struktur:** Grundläggande `README.md`, `.gitignore` och `requirements.txt` lades till (`de19a37`, `90591da`).
+* **Dedikerad ankomstvy:** Anpassade kolumner med fokus på landningstid och bagageband i stället för gate.
+* **Tangentbordsstyrning:** Snabbkommandon för att växla mellan flygplatser samt avgångar/ankomster direkt i terminalen.
+* **Dynamiska flygplatser & sökfiltrering:** Integration mot `AirportInfo API v2` för att hämta flygplatser dynamiskt och filtrera resultat.
+* **Grundläggande dokumentation & repo-struktur:** `README.md`, `.gitignore` och `requirements.txt` (`de19a37`, `90591da`).
 
 ### Fas 3: Modern Scandinavian Web FIDS (`b8415ea`)
-För att ta systemet från terminalen till webbläsaren byggdes en fristående fullstack-arkitektur:
-* **Backend (`server.py`):** Ett REST-API i FastAPI som agerar proxy, tvättar och normaliserar Swedavias JSON-data samt serverar frontendbygget i produktionsläge.
-* **Frontend (`frontend/`):** En mörk, skandinavisk flygplatsskärm byggd med React, TypeScript, Vite och Tailwind CSS — komplett med realtidsklocka (`Europe/Stockholm`), flygplatsväljare, auto-refresh var 30:e sekund, live-sök och färgkodade statusbrickor.
+Systemet tog klivet från terminalen till webbläsaren med en fristående fullstack-arkitektur:
+* **Backend (`server.py`):** FastAPI-proxy som normaliserar Swedavias JSON-data och serverar produktionsbygget av frontenden.
+* **Frontend (`frontend/`):** En mörk, skandinavisk flygplatsskärm i React, TypeScript, Vite och Tailwind CSS med realtidsklocka (`Europe/Stockholm`), flygplatsväljare, auto-refresh var 30:e sekund, live-sök och färgkodade statusbrickor.
 
-### Fas 4: Tidslinje — separering av pågående och historiska flyg (`80fbff8`)
-Under användning märktes det att hela dygnets tabell gjorde det svårt att snabbt hitta aktuella rörelser. Backend och frontend utökades därför med tidsfiltrering (`upcoming`, `past`, `all`) och en tydlig `TimelineSelector` så att aktuella och kommande flyg separeras från tidigare avgångar och ankomster.
+### Fas 4: Tidslinjeseparering (`80fbff8`)
+Backend och frontend utökades med tidsfiltrering (`upcoming`, `past`, `all`) och en tydlig `TimelineSelector` så att aktuella och kommande flyg separeras från tidigare avgångar och ankomster.
 
 ### Fas 5: 1-klicksstart för macOS & Windows (`a45e834`, `93ae676`)
-För att projektet skulle vara enkelt att köra även utan terminalvana lades plattformsanpassade startskript till:
 * **`start.command`** för dubbelklicksstart på macOS.
 * **`setup_windows.bat`** och **`start.bat`** för engångsinstallation respektive enkel start på Windows.
 
-### Fas 6: Prestanda, detaljpanel, Watchlist & live-analys
-I den senaste fasen förfinades både stabilitet och användarupplevelse till ett produktionslikt FIDS:
-* **Asynkron backend & TTL-cache:** `server.py` migrerades från synkrona anrop till `httpx.AsyncClient` med in-memory TTL-cache (25 sek för flygdata, 1 timme för flygplatslistan från `/airportinfo/v2/airports` med fallback). Vid tillfälliga API-fel kan gammal cache serveras som reserv.
-* **Förseningsmedveten `is_past`-logik:** Tidigare beräknades `is_past` enbart mot `scheduledUtc`, vilket kunde flytta kraftigt försenade flyg till *Past*. Logiken använder nu `actualUtc → estimatedUtc → scheduledUtc`.
-* **Utökade flygfält & datumstöd:** `/api/flights` tar nu en valfri `date`-parameter (`YYYY-MM-DD`) och returnerar schemalagd/beräknad/faktisk tid, förseningsminuter, flygplanstyp/registrering, codeshares, incheckningsdiskar, anmärkningar samt både svensk och engelsk statustext.
-* **Flight Detail Drawer (`FlightDetailDrawer.tsx`):** Klick på valfri rad öppnar en sidopanel från höger med ruttvisualisering (`ARN → CDG`), tidsuppdelning, terminal/gate/bagageband/check-in, flygplansinformation, codeshares och anmärkningar. Stängs med `Esc`, klick utanför eller knappen *Close*.
-* **Watchlist & ändringsmarkering:** Stjärnmarkera flyg (sparas i `localStorage`). Mellan varje uppdatering jämförs en ögonblicksbild av listan — rader som fått ny gate, nytt bagageband, ny estimerad tid eller ny status blinkar till med en **`UPD`**-markering, och för bevakade flyg visas en toast-notis längst ned till höger.
-* **Live-statistik & datumväljare:** Snabbväxling mellan **Yest / Today / Tmrw** samt översiktskort över **Remaining**, **On-Time %**, klickbart filter för **Delayed / Est.** och **Cancelled**.
+### Fas 6: Prestanda, detaljpanel, Watchlist, karta, analys & säkerhet (`f14dddb`)
+Den största uppgraderingsfasen förvandlade webbappen till en komplett, härdad och plattformsoberoende realtidsplattform:
+* **Asynkron backend & begränsad TTL-cache:** `server.py` migrerades till `httpx.AsyncClient` med in-memory TTL-cache (25 sek för flygdata, max 64 poster; 1 timme för flygplatslistan från `/airportinfo/v2/airports` med lokal fallback).
+* **Förseningsmedveten `is_past`-logik & datumstöd:** Använder `actualUtc → estimatedUtc → scheduledUtc` så att kraftigt försenade flyg stannar kvar under *Nu & Kommande*. Valfri `date`-parameter (`YYYY-MM-DD`) driver snabbväxlingen **Igår / Idag / Imorgon**.
+* **Riktiga Swedavia-metadata & Flight Detail Drawer:** Klick på valfri rad öppnar sidopanelen med rutt (`ARN → AMS`, `ESSA → EHAM`), tidsuppdelning (schemalagd/beräknad/faktisk + förseningsminuter), terminal, gate/bagageband, incheckningsdiskar, **Callsign**, kategori (`Domestic` / `Schengen` / `International`), `via_destinations`, codeshares, anmärkningar, sessionslogg (*Live Update History*) och direktlänk till **Flightradar24**.
+* **Watchlist, `UPD`-markeringar & skrivbordsnotiser:** Stjärnmarkerade flyg sparas i `localStorage`. Ändringar mellan pollingar blinkar till (`UPD`), loggas i detaljpanelen, visar toast-notis och kan skicka riktiga **Notification API**-skrivbordsnotiser.
+* **Omdesignad layout & 2-raders flygplatsväljare:** `LIVE TERMINAL`-header (utan `"FIDS"`), kompakt KPI-rad med `tabular-nums`, samlad 2-rads Command Bar, sticky tabellheader (`max-h-[65vh] overflow-auto`) och stilrena 2-raderskort (`ARN / Arlanda`, `GOT / Landvetter`, `BMA / Bromma`, `LLA / Luleå`, `MMX / Malmö` + `More`).
+* **Språkväxling (SV / EN) & snabbfilter:** Fullständig växling mellan svenska och engelska i hela gränssnittet (header, lägen, tidslinje, sökfält, tabellrubriker, sidfötter, tomvy och tooltips) samt chips för **Inrikes / Schengen / Utrikes** och **Terminaler**.
+* **Timvis trafik- & förseningsgraf (`TrafficChart.tsx`):** 24-timmars stapelgraf i ren SVG som markerar rusningstid och skiljer *i tid* från *försenade*.
+* **Interaktiv ruttkarta (`RouteMap.tsx`):** Krökta flygbågar från vald flygplats till dagens destinationer (färgkodade efter status), med större hubbar ritade överst och klickbara punkter som filtrerar tavlan exakt på IATA-kod.
+* **Delbara URL:er & Kiosk-autorotation:** Synkar `airport`, `mode`, `day`, `q` och `flight` i URL:en så att även öppen detaljpanel återställs vid omladdning. Kiosk-knappen växlar automatiskt mellan avgångar och ankomster var 20:e sekund.
+* **Säkerhetshärdning & deployment:** Strikt CORS-allowlist, säkerhetsheaders (`CSP`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store`), strikt IATA-/datumvalidering, inbyggd per-IP rate limiter (`429`), `DISABLE_DOCS=1`, lokal `127.0.0.1`-bindning, `chmod 600` på `.env`, `.env.example`, `Caddyfile` (HTTPS/TLS + HSTS) och flerstegs-`Dockerfile`.
+* **Kompatibilitet & tester:** `tzdata>=2024.1` för Windows/Docker, mobilvänliga PWA-meta-taggar, verifierad layout utan horisontell overflow på mobil (`390×844`), surfplatta (`768×1024`) och dator (`1440×900`) samt automatiska backend-tester (`tests/test_server.py`, **7/7 PASS**).
 
 ---
 
@@ -50,50 +53,26 @@ Två offentliga REST-API:er från Swedavia (`api.swedavia.se`) analyserades:
 2. **AirportInfo API v2 (`/airportinfo/v2`):** Metadata för flygplatser (`/airports`), destinationer (`/{iata}/destinations`) och flygbolag (`/airlines`).
 
 ### 2. Ask Questions
-* **Vilken datatyp hanteras?** Tidsstämplade flygrörelser i UTC (`scheduledUtc`, `estimatedUtc`, `actualUtc`), statuskoder (`DEL`, `ARR`, `ACT`, `CAN`, `SCH`), infrastrukturresurser (gater, terminaler, bagageband, incheckningsdiskar), flygplansdata, codeshares och anmärkningar.
+* **Vilken datatyp hanteras?** Tidsstämplade flygrörelser i UTC (`scheduledUtc`, `estimatedUtc`, `actualUtc`), statuskoder (`DEL`, `ARR`, `ACT`, `CAN`, `SCH`), infrastrukturresurser (gater, terminaler, bagageband, incheckningsdiskar), `callsign`, ICAO-koder, `diIndicator`, `viaDestinations`, codeshares och anmärkningar.
 * **Hur skapades detta?** Swedavias centrala AODB-system (*Airport Operational Database*) serialiseras till JSON via en Azure API Management (APIM)-gateway.
 * **Upptäckta avvikelser:**
   * Dokumentationen antydde kapslade destinationsobjekt, men API:et returnerar platta fält direkt på rotnivå (t.ex. `arrivalAirportSwedish: "London LHR"`).
   * Azure APIM kräver explicit header `Accept: application/json` för att inte returnera HTTP `400`.
+  * Det publika `flightinfo/v2`-flödet inkluderar inte flygplanstyp/registrering (`aircraft`), men exponerar däremot `flightLegIdentifier.callsign`, ICAO-flygplatskoder och `diIndicator`.
 
 ### 3. Guess the Inputs
-* `airport`: IATA-kod (t.ex. `ARN`, `GOT`, `BMA`), hämtad dynamiskt via `/airports`.
+* `airport`: 3-bokstavs IATA-kod (valideras mot regex och allowlist över kända Swedavia-flygplatser).
 * `mode`: Trafiktyp (`departures` eller `arrivals`).
-* `date`: ISO-datum (`YYYY-MM-DD`).
-* `Ocp-Apim-Subscription-Key`: Prenumerationsnyckel för autentisering (läses från `SWEDAVIA_API_KEY` i `.env`).
+* `date`: Riktigt ISO-datum (`YYYY-MM-DD`).
+* `Ocp-Apim-Subscription-Key`: Prenumerationsnyckel (läses säkert från `SWEDAVIA_API_KEY` i `.env`).
 * `Accept: application/json`: Obligatorisk MIME-type-header.
 
 ### 4. Guess the Process
-1. **Anrop:** Asynkron `HTTP GET` skickas mot Swedavias API Gateway (skyddad av TTL-cache).
-2. **Validering:** JSON-svaret mappas och normaliseras mot typdefinierade Pydantic-modeller (`FlightItem`).
+1. **Anrop:** Asynkron `HTTP GET` via `httpx.AsyncClient` mot Swedavias API Gateway (skyddad av rate limiter och TTL-cache).
+2. **Validering:** JSON-svaret mappas och normaliseras mot Pydantic-modeller (`FlightItem`).
 3. **Filtrering:** Borttagna rader (`DEL`, `DEL_DEP`, `DEL_ARR`, `Borttagen`) rensas bort.
-4. **Tidsomvandling & analys:** UTC-tidsstämplar konverteras till `Europe/Stockholm`. Förseningsminuter och `is_past` beräknas utifrån faktisk/beräknad tid.
-5. **Presentation:** Data renderas antingen i terminalen (`app.py` med Rich) eller i det moderna webbgränssnittet (`frontend/`).
-
-### 5. Sketch the Steps (Pseudokod)
-```python
-async def get_flight_board(airport, mode, date):
-    if cached := cache.get((airport, mode, date)):
-        return cached
-
-    headers = {"Ocp-Apim-Subscription-Key": KEY, "Accept": "application/json"}
-    raw_data = await http_get(f"https://api.swedavia.se/flightinfo/v2/{airport}/{mode}/{date}", headers=headers)
-
-    clean_flights = []
-    for flight in raw_data["flights"]:
-        if flight["locationAndStatus"]["flightLegStatus"] in ["DEL", "DEL_DEP", "DEL_ARR"]:
-            continue
-        effective_time = actual_utc or estimated_utc or scheduled_utc
-        clean_flights.append({
-            "time": to_stockholm_time(scheduled_utc),
-            "flight": flight["flightScheduleNumber"],
-            "city": extract_city_display(flight, mode),
-            "resource": extract_gate_or_belt(flight, mode),
-            "status": normalize_status(flight, mode),
-            "is_past": is_older_than_threshold(effective_time, mode),
-        })
-    return cache.set((airport, mode, date), sort_chronologically(clean_flights))
-```
+4. **Tidsomvandling & analys:** UTC-tidsstämplar konverteras till `Europe/Stockholm` (`CET`/`CEST` med `tzdata`). Förseningsminuter och `is_past` beräknas utifrån faktisk/beräknad tid.
+5. **Presentation:** Data visas antingen i terminalen (`app.py` med Rich) eller i den responsiva webbappen (`frontend/`).
 
 ---
 
@@ -102,54 +81,50 @@ async def get_flight_board(airport, mode, date):
 ```mermaid
 flowchart LR
     API["Swedavia Open API (APIM)"] -->|"HTTPS + Ocp-Apim Key"| BE["FastAPI Backend (server.py)"]
-    BE -->|"In-Memory TTL Cache"| CACHE[("25s Flights / 1h Airports")]
+    BE -->|"TTL Cache + Rate Limiter"| CACHE[("25s Flights / 1h Airports")]
     BE -->|"/api/flights & /api/airports"| FE["React + TypeScript FIDS"]
-    FE -->|"localStorage"| WL["Watchlist & Alerts"]
-    FE -->|"Click Row"| DRAWER["Flight Detail Drawer"]
+    FE -->|"SVG"| VIZ["RouteMap & TrafficChart"]
+    FE -->|"localStorage + Notifications"| WL["Watchlist & Alerts"]
+    FE -->|"Deep Link ?flight="| DRAWER["Flight Detail Drawer"]
+    FE -->|"SV / EN"| I18N["Full i18n"]
     API -.->|"Optional CLI"| TUI["Rich Terminal App (app.py)"]
 ```
 
 ### Projektstruktur
 ```text
 swedavia-reverse-engine/
-├── server.py                      # FastAPI-backend (async httpx, TTL-cache, utökad FlightItem)
-├── app.py                         # Terminalbaserad FIDS-applikation (Rich TUI)
-├── requirements.txt               # Python-beroenden
-├── .env                           # Miljövariabler (SWEDAVIA_API_KEY) — spåras ej i git
+├── server.py                      # FastAPI-backend (async httpx, TTL-cache, rate limiter, säkerhetsheaders)
+├── app.py                         # Ursprunglig terminalbaserad FIDS-app (Rich TUI)
+├── requirements.txt               # Python-beroenden (inkl. tzdata för Windows/Docker)
+├── .env.example                   # Exempelkonfiguration (utan riktiga nycklar)
+├── Dockerfile                     # Flerstegs produktionsbygge (Node + Python non-root)
+├── Caddyfile                      # Färdig HTTPS/TLS reverse proxy-konfiguration
 ├── start.command                  # 1-klicksstart för macOS
 ├── start.bat                      # 1-klicksstart för Windows
 ├── setup_windows.bat              # Engångsinstallation för Windows
+├── tests/
+│   └── test_server.py             # Automatiska backend- & säkerhetstester (7/7 PASS)
 └── frontend/
-    ├── package.json
+    ├── index.html                 # Mobil-/PWA-meta-taggar & typsnitt
     └── src/
-        ├── App.tsx                # Huvudvy, Watchlist, toast-notiser, diffing & stats
+        ├── App.tsx                # Huvudvy, URL deep links, Watchlist, notiser, kiosk-rotation & filter
+        ├── i18n.ts                # Svenska / engelska översättningar
+        ├── airportCoords.ts       # IATA-koordinater för ruttkartan
         ├── types.ts               # TypeScript-gränssnitt
         ├── index.css              # Glow-effekter, row-flash & drawer-animationer
         └── components/
-            ├── AirportSelector.tsx
+            ├── AirportSelector.tsx    # 2-raders hubbkort & regional dropdown
             ├── AutoRefreshIndicator.tsx
-            ├── Clock.tsx
-            ├── FidsTable.tsx          # Huvudtabell med stjärnmarkering & UPD-badge
-            ├── FlightDetailDrawer.tsx # Sidopanel med komplett flyginformation
+            ├── Clock.tsx              # Dynamisk CET / CEST-klocka
+            ├── FidsTable.tsx          # Sticky header, UPD-markering & översatt tomvy
+            ├── FlightDetailDrawer.tsx # Detaljpanel, ändringshistorik & Flightradar24-länk
             ├── ModeSelector.tsx
-            ├── SearchBar.tsx
+            ├── RouteMap.tsx           # Interaktiv SVG-ruttkarta
+            ├── SearchBar.tsx          # Instant search (/) med exakt IATA-stöd
             ├── StatusBadge.tsx
-            └── TimelineSelector.tsx
+            ├── TimelineSelector.tsx
+            └── TrafficChart.tsx       # 24h trafik- & förseningsgraf
 ```
-
----
-
-## ✨ Funktioner i webbappen
-
-* **Realtidskontroll:** Automatisk uppdatering var 30:e sekund med nedräkning och manuell refresh-knapp.
-* **Datumväljare:** Byt smidigt mellan **Yest**, **Today** och **Tmrw**.
-* **Flygplats- & trafikväljare:** Stöd för hela Swedavias nätverk (`ARN`, `GOT`, `BMA`, `LLA`, `MMX`, `UME`, `OSD`, `VBY`, `RNB`, `KRN` m.fl.) samt **Departures** och **Arrivals & Baggage**.
-* **Tidslinjeväljare:** Filtrera mellan **Now & Upcoming**, **Earlier Movements** och **Full 24h Schedule**.
-* **Live-statistik:** Kort för *Remaining*, *On-Time %*, klickbart filter för *Delayed / Est.* och *Cancelled*.
-* **Flight Detail Drawer:** Klicka på valfri rad för schemalagd/estimerad/faktisk tid, förseningsminuter, terminal, gate/bagageband, incheckningsdiskar, flygplanstyp/reg, codeshares, anmärkningar och tvåspråkig status (`SV` / `EN`).
-* **Watchlist & live-notiser:** Bevaka flyg över sidomladdningar (`localStorage`), se gulmarkerade rader och få toast-notiser när gate, bagageband eller status ändras.
-* **Ändringsmarkering (`UPD`):** Rader som uppdaterats sedan senaste hämtning blinkar automatiskt till.
-* **Kiosk / Fullscreen-läge:** Expandera tavlan för helskärmsvisning.
 
 ---
 
@@ -157,20 +132,19 @@ swedavia-reverse-engine/
 
 | Endpoint | Beskrivning |
 |---|---|
-| `GET /api/health` | Statuskontroll, tidsstämpel, API-nyckelstatus och cache-statistik. |
-| `GET /api/airports` | Swedavias flygplatser (hämtas dynamiskt med 1h TTL-cache och lokal fallback). |
-| `GET /api/flights` | Flygrörelser. Query-parametrar: `airport` (t.ex. `ARN`), `mode` (`departures`/`arrivals`), `timeframe` (`all`/`upcoming`/`past`), `date` (`YYYY-MM-DD`). |
-| `GET /docs` | Interaktiv OpenAPI / Swagger-dokumentation. |
+| `GET /api/health` | Minimerad hälsokontroll (`status` & `timestamp`). |
+| `GET /api/airports` | Swedavias flygplatser (dynamiskt med 1h TTL-cache och lokal fallback). |
+| `GET /api/flights` | Flygrörelser. Query-parametrar: `airport` (strikt allowlist), `mode` (`departures`/`arrivals`), `timeframe` (`all`/`upcoming`/`past`), `date` (`YYYY-MM-DD`). |
+| `GET /docs` | OpenAPI-dokumentation (avstängd när `DISABLE_DOCS=1`). |
 
 ---
 
-## ⚙️ Konfiguration (`.env`)
+## 🔒 Säkerhet & produktionsdrift
 
-Skapa en fil med namnet `.env` i projektroten:
-```env
-SWEDAVIA_API_KEY=din_prenumerationsnyckel_här
-```
-Prenumerationsnyckel kan skaffas via Swedavias utvecklarportal.
+* **Miljövariabler (`.env`):** Se [.env.example](.env.example). Din riktiga `.env` spåras aldrig i git och bör ha rättigheter `chmod 600`.
+* **Inbyggt skydd:** Per-IP rate limiting (`60 req / 60s` → `429`), strikt CORS-allowlist, `CSP`, `X-Frame-Options: DENY`, `nosniff`, `Cache-Control: no-store` på `/api/*`, `DISABLE_DOCS=1`, och strikt validering mot path traversal och ogiltiga datum.
+* **Lokal bindning som standard:** Server och startskript binder till `127.0.0.1:8000` så att API-nyckelkvoten inte exponeras på lokalt nätverk.
+* **Publik HTTPS/TLS:** Färdig `Caddyfile` följer med — sätt `DOMAIN=din-domän.se`, `TRUST_PROXY_HEADERS=1`, `ENABLE_HSTS=1` och `DISABLE_DOCS=1` och kör `caddy run --config Caddyfile`.
 
 ---
 
@@ -185,41 +159,36 @@ Dubbelklicka på **`start.bat`** i Utforskaren.
 
 ---
 
-## 🚀 Manuell körning (Terminal)
+## 🚀 Manuell körning & tester
 
-### 1. Starta FastAPI-backend (utvecklingsläge)
-```bash
-# macOS / Linux:
-./.venv/bin/uvicorn server:app --host 127.0.0.1 --port 8000 --reload
-
-# Windows:
-.venv\Scripts\uvicorn server:app --host 127.0.0.1 --port 8000 --reload
-```
-API-dokumentationen finns på `http://127.0.0.1:8000/docs`.
-
-### 2. Starta frontend (utvecklingsläge)
-```bash
-cd frontend
-npm run dev
-```
-Öppna `http://localhost:5173` i webbläsaren.
-
-### 3. Allt-i-ett produktionsläge
+### 1. Starta allt-i-ett (produktionsläge)
 ```bash
 npm run build --prefix frontend
 ./.venv/bin/uvicorn server:app --host 127.0.0.1 --port 8000
 ```
 Öppna `http://127.0.0.1:8000` i webbläsaren.
 
-### 4. Kör den ursprungliga terminalappen (TUI)
+### 2. Utvecklingsläge
+```bash
+# Terminal 1 (Backend):
+./.venv/bin/uvicorn server:app --host 127.0.0.1 --port 8000 --reload
+
+# Terminal 2 (Frontend):
+cd frontend && npm run dev
+```
+
+### 3. Docker
+```bash
+docker build -t swedavia-fids .
+docker run -p 127.0.0.1:8000:8000 --env-file .env swedavia-fids
+```
+
+### 4. Kör backend-tester
+```bash
+./.venv/bin/python -c "import sys; sys.path.insert(0,'.'); from tests import test_server; [v() for k,v in vars(test_server).items() if k.startswith('test_')]; print('Alla tester godkända!')"
+```
+
+### 5. Kör den ursprungliga terminalappen (TUI)
 ```bash
 ./.venv/bin/python app.py
 ```
-
----
-
-## 🔮 Möjliga nästa steg
-* **Server-Sent Events (SSE) / WebSockets:** Låt backend pusha uppdateringar till alla anslutna webbläsare från en enda delad polling-loop.
-* **Karta & ruttnät:** Rita ut dagens destinationer med statusfärger på en interaktiv karta.
-* **Språkväxling (SV / EN):** Direktväxling i gränssnittet baserat på fälten som redan hämtas från Swedavia.
-* **Dockerfile & demo-läge:** Enkel container-deployment och valfri mockdata när `SWEDAVIA_API_KEY` saknas.
